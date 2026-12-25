@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>کارنما — پیگیری پیشرفت کارها</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#f6f7f9; --surface:#ffffff; --surface-2:#eef1f4; --text:#161b22; --text-2:#5b6672;
+    --border:#dde2e8; --accent:#0f766e; --accent-soft:#e2f2f0; --on-accent:#ffffff;
+    --danger:#c0392b; --success:#1a7f4b; --radius:14px;
+    --font:"Vazirmatn","Vazir","Segoe UI",Tahoma,system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1418; --surface:#171d23; --surface-2:#1f272f; --text:#e8edf2; --text-2:#9aa7b4;
+      --border:#2a343e; --accent:#2dd4bf; --accent-soft:#12312e; --on-accent:#06231f;
+      --danger:#f87171; --success:#4ade80; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text); font-family:var(--font); font-size:16px; line-height:1.6;
+    padding:16px 16px calc(96px + env(safe-area-inset-bottom));
+    max-width:760px; margin:0 auto; -webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font-family:inherit; font-size:16px; color:inherit}
+  button{cursor:pointer}
+
+  /* ---------- header ---------- */
+  .top{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px}
+  .brand .mark{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center;flex:0 0 auto}
+  .brand .mark svg{width:20px;height:20px}
+  .today{font-size:13px;color:var(--text-2)}
+
+  /* ---------- progress card ---------- */
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px}
+  .progress{margin-bottom:16px}
+  .progress .row{display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:10px}
+  .progress .pct{font-size:34px; font-weight:800; letter-spacing:-.5px; line-height:1}
+  .progress .lbl{font-size:14px; color:var(--text-2)}
+  .bar{height:10px; border-radius:99px; background:var(--surface-2); overflow:hidden}
+  .bar > i{display:block; height:100%; width:0; background:var(--accent); border-radius:99px; transition:width .35s ease}
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px}
+  .stat{background:var(--surface-2); border-radius:10px; padding:10px 8px; text-align:center}
+  .stat b{display:block; font-size:19px; font-weight:800}
+  .stat span{font-size:12px; color:var(--text-2)}
+
+  /* ---------- add form ---------- */
+  .add{margin:16px 0}
+  .add .line{display:flex; gap:8px}
+  .add input[type=text]{
+    flex:1; min-width:0; height:48px; padding:0 14px; border-radius:12px;
+    border:1px solid var(--border); background:var(--surface); outline:none;
+  }
+  .add input[type=text]:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .btn{
+    height:48px; padding:0 18px; border-radius:12px; border:1px solid transparent;
+    background:var(--accent); color:var(--on-accent); font-weight:700; white-space:nowrap;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:var(--surface); color:var(--text); border-color:var(--border); font-weight:600}
+  .btn.sm{height:40px; padding:0 14px; font-size:14px; border-radius:10px}
+  .btn.danger{background:transparent; color:var(--danger); border-color:var(--border)}
+  .extra{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center}
+  .extra label{font-size:13px; color:var(--text-2)}
+  .extra select,.extra input{
+    height:40px; padding:0 10px; border-radius:10px; border:1px solid var(--border);
+    background:var(--surface); outline:none;
+  }
+  .extra select:focus,.extra input:focus{border-color:var(--accent)}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{
+    height:36px; padding:0 12px; border-radius:99px; border:1px solid var(--border);
+    background:var(--surface); font-size:13px; color:var(--text-2); display:inline-flex; align-items:center; gap:6px;
+  }
+  .chip[aria-pressed=true]{background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:700}
+  .chip .x{font-size:15px; line-height:1; opacity:.7}
+
+  /* ---------- filters ---------- */
+  .filters{display:flex; gap:8px; margin:20px 0 12px; overflow-x:auto; padding-bottom:2px}
+  .filters button{
+    height:40px; padding:0 14px; border-radius:99px; border:1px solid var(--border);
+    background:var(--surface); color:var(--text-2); font-size:14px; white-space:nowrap;
+  }
+  .filters button[aria-selected=true]{background:var(--text); color:var(--bg); border-color:var(--text); font-weight:700}
+
+  /* ---------- list ---------- */
+  .group-title{font-size:13px; color:var(--text-2); margin:18px 4px 8px; font-weight:700}
+  ul.tasks{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+  li.task{
+    display:flex; align-items:flex-start; gap:12px; background:var(--surface);
+    border:1px solid var(--border); border-radius:12px; padding:12px;
+  }
+  li.task.done{opacity:.62}
+  .check{
+    flex:0 0 auto; width:26px; height:26px; margin-top:2px; border-radius:8px; border:2px solid var(--border);
+    background:transparent; display:grid; place-items:center; padding:0;
+  }
+  .check svg{width:16px;height:16px;opacity:0;transition:opacity .15s}
+  li.task.done .check{background:var(--success); border-color:var(--success)}
+  li.task.done .check svg{opacity:1}
+  .body{flex:1; min-width:0}
+  .title{font-weight:600; word-break:break-word}
+  li.task.done .title{text-decoration:line-through; text-decoration-thickness:1.5px}
+  .meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; font-size:12px; color:var(--text-2)}
+  .tag{background:var(--surface-2); border-radius:6px; padding:2px 8px}
+  .tag.due{color:var(--accent); background:var(--accent-soft); font-weight:600}
+  .tag.over{color:var(--danger); background:transparent; border:1px solid var(--danger)}
+  .del{
+    flex:0 0 auto; width:36px; height:36px; border-radius:10px; border:none; background:transparent;
+    color:var(--text-2); display:grid; place-items:center;
+  }
+  .del:hover{color:var(--danger)}
+  .del svg{width:18px;height:18px}
+
+  /* ---------- empty ---------- */
+  .empty{text-align:center; padding:36px 16px; color:var(--text-2)}
+  .empty b{display:block; color:var(--text); font-size:17px; margin-bottom:6px}
+  .empty p{margin:0; font-size:14px}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed; right:50%; transform:translate(50%,20px); bottom:calc(20px + env(safe-area-inset-bottom));
+    background:var(--text); color:var(--bg); padding:10px 16px; border-radius:12px; font-size:14px;
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50; max-width:90vw;
+  }
+  .toast.show{opacity:1; transform:translate(50%,0)}
+  .toast button{background:none;border:none;color:var(--accent);font-weight:700;padding:0 0 0 8px;font-size:14px}
+
+  /* ---------- dialog ---------- */
+  dialog{
+    border:none; border-radius:16px; padding:0; background:var(--surface); color:var(--text);
+    max-width:min(420px,92vw); width:100%; box-shadow:0 20px 50px rgba(0,0,0,.25);
+  }
+  dialog::backdrop{background:rgba(0,0,0,.45)}
+  .dlg{padding:20px}
+  .dlg h3{margin:0 0 8px; font-size:17px}
+  .dlg p{margin:0 0 16px; font-size:14px; color:var(--text-2)}
+  .dlg .actions{display:flex; gap:8px; justify-content:flex-start}
+  .dlg .actions .btn{flex:1}
+
+  @media (min-width:640px){
+    body{padding-top:28px}
+    .progress .pct{font-size:42px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 3 7-8"/></svg>
+    </span>
+    کارنما
+  </div>
+  <div class="today" id="todayLabel"></div>
+</header>
+
+<section class="card progress" aria-label="پیشرفت کلی">
+  <div class="row">
+    <div>
+      <div class="pct" id="pct">۰٪</div>
+      <div class="lbl" id="pctLabel">هنوز کاری ثبت نشده</div>
+    </div>
+    <div class="lbl" id="streakLabel"></div>
+  </div>
+  <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barWrap"><i id="bar"></i></div>
+  <div class="stats">
+    <div class="stat"><b id="stTotal">۰</b><span>کل کارها</span></div>
+    <div class="stat"><b id="stDone">۰</b><span>انجام‌شده</span></div>
+    <div class="stat"><b id="stOpen">۰</b><span>باقی‌مانده</span></div>
+  </div>
+</section>
+
+<section class="add" aria-label="افزودن کار">
+  <form id="addForm" class="line" autocomplete="off">
+    <input type="text" id="title" placeholder="کار جدید چیست؟" maxlength="140" required>
+    <button class="btn" type="submit">افزودن</button>
+  </form>
+  <div class="extra">
+    <label for="due">موعد</label>
+    <select id="due">
+      <option value="">بدون موعد</option>
+      <option value="today">امروز</option>
+      <option value="tomorrow">فردا</option>
+      <option value="week">تا یک هفته</option>
+      <option value="custom">تاریخ دلخواه…</option>
+    </select>
+    <span id="customDate" hidden>
+      <select id="dDay" aria-label="روز"></select>
+      <select id="dMonth" aria-label="ماه"></select>
+      <select id="dYear" aria-label="سال"></select>
+    </span>
+  </div>
+  <div class="extra" style="margin-top:10px"><label>دسته</label><div class="chips" id="catChips"></div></div>
+</section>
+
+<nav class="filters" id="filters" role="tablist" aria-label="فیلتر کارها"></nav>
+
+<main id="listArea"></main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="confirmDlg">
+  <div class="dlg">
+    <h3>حذف این کار؟</h3>
+    <p>این کار برای همیشه از فهرست حذف می‌شود.</p>
+    <div class="actions">
+      <button class="btn danger" id="dlgCancel" type="button">انصراف</button>
+      <button class="btn" id="dlgOk" type="button">حذف</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ===================== storage ===================== */
+  const KEY = 'karmana.v1';
+  const DEFAULT_CATS = ['کاری','درسی','شخصی'];
+  let state = load();
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(!raw) return { tasks: [], cats: DEFAULT_CATS.slice(), filter: 'all', catFilter: '' };
+      const s = JSON.parse(raw);
+      return {
+        tasks: Array.isArray(s.tasks) ? s.tasks : [],
+        cats: Array.isArray(s.cats) && s.cats.length ? s.cats : DEFAULT_CATS.slice(),
+        filter: s.filter || 'all',
+        catFilter: s.catFilter || ''
+      };
+    }catch(e){
+      return { tasks: [], cats: DEFAULT_CATS.slice(), filter: 'all', catFilter: '' };
+    }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  /* ===================== helpers ===================== */
+  const fa = n => Number(n).toLocaleString('fa-IR');
+  const faPlain = n => Number(n).toLocaleString('fa-IR', { useGrouping: false });
+  const pad = n => String(n).padStart(2,'0');
+  const iso = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  const todayISO = () => iso(new Date());
+  function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate()+n); return x; }
+
+  // Jalali conversion (Intl-based, no external library)
+  const jFmt = new Intl.DateTimeFormat('en-u-ca-persian', { year:'numeric', month:'numeric', day:'numeric' });
+  function toJalali(date){
+    const parts = jFmt.formatToParts(date);
+    const get = t => parseInt(parts.find(p=>p.type===t).value.replace(/[^0-9]/g,''),10);
+    return { y:get('year'), m:get('month'), d:get('day') };
+  }
+  const J_MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+  function jalaliLabel(date){
+    const j = toJalali(date);
+    return faPlain(j.d) + ' ' + J_MONTHS[j.m-1] + ' ' + faPlain(j.y);
+  }
+  function jalaliShort(date){
+    const j = toJalali(date);
+    return fa(j.d) + ' ' + J_MONTHS[j.m-1];
+  }
+  function fromJalali(y, m, d){
+    // find the Gregorian date by scanning from an approximation of 1 Farvardin
+    let g = new Date(y + 621, 2, 20);
+    const target = { y, m, d };
+    for(let i=0;i<400;i++){
+      const j = toJalali(g);
+      if(j.y===target.y && j.m===target.m && j.d===target.d) return g;
+      if(j.y > target.y || (j.y===target.y && (j.m > target.m || (j.m===target.m && j.d > target.d)))) break;
+      g = addDays(g, 1);
+    }
+    return g;
+  }
+  function jalaliMonthLength(y, m){
+    if(m <= 6) return 31;
+    if(m <= 11) return 30;
+    // Esfand: 30 days only in a leap year — detect by checking whether 30 Esfand exists
+    const g = fromJalali(y, 12, 29);
+    const j = toJalali(addDays(g, 1));
+    return (j.y === y && j.m === 12 && j.d === 30) ? 30 : 29;
+  }
+  function parseISO(s){
+    const [y,m,d] = s.split('-').map(Number);
+    return new Date(y, m-1, d);
+  }
+  function daysBetween(aISO, bISO){
+    const a = parseISO(aISO), b = parseISO(bISO);
+    return Math.round((b - a) / 86400000);
+  }
+  function dueLabel(due){
+    if(!due) return null;
+    const diff = daysBetween(todayISO(), due);
+    if(diff === 0) return { text:'امروز', over:false };
+    if(diff === 1) return { text:'فردا', over:false };
+    if(diff === -1) return { text:'دیروز', over:true };
+    if(diff < 0) return { text: fa(Math.abs(diff)) + ' روز گذشته', over:true };
+    if(diff <= 7) return { text: fa(diff) + ' روز دیگر', over:false };
+    return { text: jalaliShort(parseISO(due)), over:false };
+  }
+
+  /* ===================== rendering ===================== */
+  const $ = id => document.getElementById(id);
+  const listArea = $('listArea');
+  const filtersEl = $('filters');
+  const catChips = $('catChips');
+
+  function renderAll(){
+    renderToday();
+    renderStats();
+    renderFilters();
+    renderCats();
+    renderList();
+  }
+
+  function renderToday(){
+    $('todayLabel').textContent = jalaliLabel(new Date());
+  }
+
+  function renderStats(){
+    const total = state.tasks.length;
+    const done = state.tasks.filter(t=>t.done).length;
+    const open = total - done;
+    const pct = total ? Math.round(done/total*100) : 0;
+
+    $('pct').textContent = fa(pct) + '٪';
+    $('bar').style.width = pct + '%';
+    $('barWrap').setAttribute('aria-valuenow', String(pct));
+    $('stTotal').textContent = fa(total);
+    $('stDone').textContent = fa(done);
+    $('stOpen').textContent = fa(open);
+
+    if(total === 0){
+      $('pctLabel').textContent = 'هنوز کاری ثبت نشده';
+    }else if(pct === 100){
+      $('pctLabel').textContent = 'همه کارها انجام شد';
+    }else{
+      $('pctLabel').textContent = fa(done) + ' از ' + fa(total) + ' کار انجام شده';
+    }
+
+    // streak: consecutive days (ending today or yesterday) with at least one completion
+    const days = new Set(state.tasks.filter(t=>t.done && t.doneAt).map(t=>t.doneAt));
+    let streak = 0;
+    let cursor = new Date();
+    if(!days.has(iso(cursor))) cursor = addDays(cursor, -1);
+    while(days.has(iso(cursor))){ streak++; cursor = addDays(cursor, -1); }
+    $('streakLabel').textContent = streak > 0 ? fa(streak) + ' روز پیوسته' : '';
+  }
+
+  function renderFilters(){
+    const counts = {
+      all: state.tasks.length,
+      open: state.tasks.filter(t=>!t.done).length,
+      done: state.tasks.filter(t=>t.done).length
+    };
+    const defs = [
+      ['all','همه', counts.all],
+      ['open','باقی‌مانده', counts.open],
+      ['done','انجام‌شده', counts.done]
+    ];
+    filtersEl.innerHTML = '';
+    defs.forEach(([key,label,count])=>{
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role','tab');
+      b.setAttribute('aria-selected', state.filter===key ? 'true' : 'false');
+      b.textContent = label + ' (' + fa(count) + ')';
+      b.addEventListener('click', ()=>{ state.filter = key; save(); renderFilters(); renderList(); });
+      filtersEl.appendChild(b);
+    });
+  }
+
+  function renderCats(){
+    catChips.innerHTML = '';
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'chip';
+    all.setAttribute('aria-pressed', state.catFilter === '' ? 'true' : 'false');
+    all.textContent = 'همه دسته‌ها';
+    all.addEventListener('click', ()=>{ state.catFilter = ''; save(); renderCats(); renderList(); });
+    catChips.appendChild(all);
+
+    state.cats.forEach(cat=>{
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.setAttribute('aria-pressed', state.catFilter === cat ? 'true' : 'false');
+      b.textContent = cat;
+      b.addEventListener('click', ()=>{ state.catFilter = state.catFilter === cat ? '' : cat; save(); renderCats(); renderList(); });
+      catChips.appendChild(b);
+    });
+  }
+
+  function visibleTasks(){
+    let list = state.tasks.slice();
+    if(state.filter === 'open') list = list.filter(t=>!t.done);
+    if(state.filter === 'done') list = list.filter(t=>t.done);
+    if(state.catFilter) list = list.filter(t=>t.cat === state.catFilter);
+    return list;
+  }
+
+  function renderList(){
+    const list = visibleTasks();
+    listArea.innerHTML = '';
+
+    if(state.tasks.length === 0){
+      listArea.innerHTML = '<div class="empty"><b>هنوز کاری ثبت نکرده‌ای</b><p>اولین کارت را در کادر بالا بنویس و «افزودن» را بزن.</p></div>';
+      return;
+    }
+    if(list.length === 0){
+      listArea.innerHTML = '<div class="empty"><b>چیزی با این فیلتر پیدا نشد</b><p>فیلتر یا دسته را عوض کن.</p></div>';
+      return;
+    }
+
+    // group: overdue, today, upcoming, no due, done
+    const groups = [
+      { key:'over', title:'عقب‌افتاده', items:[] },
+      { key:'today', title:'امروز', items:[] },
+      { key:'upcoming', title:'پیش رو', items:[] },
+      { key:'nodue', title:'بدون موعد', items:[] },
+      { key:'done', title:'انجام‌شده', items:[] }
+    ];
+    const today = todayISO();
+    list.forEach(t=>{
+      if(t.done){ groups[4].items.push(t); return; }
+      if(!t.due){ groups[3].items.push(t); return; }
+      if(t.due < today){ groups[0].items.push(t); return; }
+      if(t.due === today){ groups[1].items.push(t); return; }
+      groups[2].items.push(t);
+    });
+    groups.forEach(g=>{
+      if(g.items.length === 0) return;
+      const h = document.createElement('div');
+      h.className = 'group-title';
+      h.textContent = g.title + ' (' + fa(g.items.length) + ')';
+      listArea.appendChild(h);
+
+      const ul = document.createElement('ul');
+      ul.className = 'tasks';
+      g.items
+        .sort((a,b)=> (a.due||'9999').localeCompare(b.due||'9999') || b.createdAt - a.createdAt)
+        .forEach(t=> ul.appendChild(taskEl(t)));
+      listArea.appendChild(ul);
+    });
+  }
+
+  function taskEl(t){
+    const li = document.createElement('li');
+    li.className = 'task' + (t.done ? ' done' : '');
+
+    const chk = document.createElement('button');
+    chk.type = 'button';
+    chk.className = 'check';
+    chk.setAttribute('aria-label', t.done ? 'برگرداندن به انجام‌نشده' : 'انجام شد');
+    chk.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+    chk.addEventListener('click', ()=> toggleTask(t.id));
+    li.appendChild(chk);
+
+    const body = document.createElement('div');
+    body.className = 'body';
+    const title = document.createElement('div');
+    title.className = 'title';
+    title.textContent = t.title;
+    body.appendChild(title);
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    if(t.cat){
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = t.cat;
+      meta.appendChild(tag);
+    }
+    if(t.due && !t.done){
+      const d = dueLabel(t.due);
+      const tag = document.createElement('span');
+      tag.className = 'tag ' + (d.over ? 'over' : 'due');
+      tag.textContent = d.text;
+      meta.appendChild(tag);
+    }
+    if(t.done && t.doneAt){
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = 'انجام در ' + jalaliShort(parseISO(t.doneAt));
+      meta.appendChild(tag);
+    }
+    if(meta.childNodes.length) body.appendChild(meta);
+    li.appendChild(body);
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del';
+    del.setAttribute('aria-label','حذف');
+    del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>';
+    del.addEventListener('click', ()=> askDelete(t.id));
+    li.appendChild(del);
+
+    return li;
+  }
+
+  /* ===================== actions ===================== */
+  function addTask(title, due, cat){
+    state.tasks.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+      title, due: due || null, cat: cat || '',
+      done: false, doneAt: null, createdAt: Date.now()
+    });
+    save();
+    renderAll();
+  }
+
+  function toggleTask(id){
+    const t = state.tasks.find(x=>x.id===id);
+    if(!t) return;
+    t.done = !t.done;
+    t.doneAt = t.done ? todayISO() : null;
+    save();
+    renderAll();
+  }
+
+  let pendingDelete = null;
+  const dlg = $('confirmDlg');
+  function askDelete(id){
+    pendingDelete = id;
+    if(typeof dlg.showModal === 'function') dlg.showModal();
+    else if(window.confirm('این کار حذف شود؟')) doDelete();
+  }
+  function doDelete(){
+    if(!pendingDelete) return;
+    const idx = state.tasks.findIndex(x=>x.id===pendingDelete);
+    if(idx === -1) return;
+    const removed = state.tasks[idx];
+    state.tasks.splice(idx,1);
+    save(); renderAll();
+    showToast('کار حذف شد', ()=>{
+      state.tasks.splice(Math.min(idx, state.tasks.length), 0, removed);
+      save(); renderAll();
+    });
+    pendingDelete = null;
+  }
+  $('dlgCancel').addEventListener('click', ()=>{ pendingDelete = null; dlg.close(); });
+  $('dlgOk').addEventListener('click', ()=>{ dlg.close(); doDelete(); });
+  dlg.addEventListener('click', e=>{ if(e.target === dlg){ pendingDelete = null; dlg.close(); } });
+
+  let toastTimer = null;
+  function showToast(msg, undo){
+    const el = $('toast');
+    el.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = msg;
+    el.appendChild(span);
+    if(undo){
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'بازگردانی';
+      b.addEventListener('click', ()=>{ el.classList.remove('show'); undo(); });
+      el.appendChild(b);
+    }
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> el.classList.remove('show'), undo ? 5000 : 2200);
+  }
+
+  /* ===================== form ===================== */
+  const titleInput = $('title');
+  const dueSel = $('due');
+  const customDate = $('customDate');
+  const dDay = $('dDay'), dMonth = $('dMonth'), dYear = $('dYear');
+  let selectedCat = '';
+
+  function fillDateSelects(){
+    const now = new Date();
+    const j = toJalali(now);
+    dYear.innerHTML = '';
+    for(let y = j.y - 1; y <= j.y + 3; y++){
+      const o = document.createElement('option');
+      o.value = y; o.textContent = faPlain(y);
+      if(y === j.y) o.selected = true;
+      dYear.appendChild(o);
+    }
+    dMonth.innerHTML = '';
+    J_MONTHS.forEach((name, i)=>{
+      const o = document.createElement('option');
+      o.value = i+1; o.textContent = name;
+      if(i+1 === j.m) o.selected = true;
+      dMonth.appendChild(o);
+    });
+    refreshDays(j.d);
+  }
+  function refreshDays(keepDay){
+    const y = Number(dYear.value), m = Number(dMonth.value);
+    const len = jalaliMonthLength(y, m);
+    const cur = keepDay || Number(dDay.value) || 1;
+    dDay.innerHTML = '';
+    for(let d = 1; d <= len; d++){
+      const o = document.createElement('option');
+      o.value = d; o.textContent = fa(d);
+      if(d === Math.min(cur, len)) o.selected = true;
+      dDay.appendChild(o);
+    }
+  }
+  dYear.addEventListener('change', ()=> refreshDays());
+  dMonth.addEventListener('change', ()=> refreshDays());
+
+  dueSel.addEventListener('change', ()=>{
+    customDate.hidden = dueSel.value !== 'custom';
+  });
+
+  function renderCatChips(){
+    catChips.innerHTML = '';
+    const none = document.createElement('button');
+    none.type = 'button';
+    none.className = 'chip';
+    none.setAttribute('aria-pressed', selectedCat === '' ? 'true' : 'false');
+    none.textContent = 'بدون دسته';
+    none.addEventListener('click', ()=>{ selectedCat = ''; renderCatChips(); });
+    catChips.appendChild(none);
+
+    state.cats.forEach(cat=>{
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.setAttribute('aria-pressed', selectedCat === cat ? 'true' : 'false');
+      b.textContent = cat;
+      b.addEventListener('click', ()=>{ selectedCat = selectedCat === cat ? '' : cat; renderCatChips(); });
+      catChips.appendChild(b);
+    });
+
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'chip';
+    add.textContent = '+ دسته جدید';
+    add.addEventListener('click', ()=>{
+      const name = prompt('نام دسته جدید:');
+      if(!name) return;
+      const clean = name.trim().slice(0,20);
+      if(!clean || state.cats.includes(clean)) return;
+      state.cats.push(clean);
+      selectedCat = clean;
+      save(); renderCatChips(); renderCats();
+    });
+    catChips.appendChild(add);
+  }
+
+  function resolveDue(){
+    const v = dueSel.value;
+    if(!v) return null;
+    if(v === 'today') return todayISO();
+    if(v === 'tomorrow') return iso(addDays(new Date(),1));
+    if(v === 'week') return iso(addDays(new Date(),7));
+    if(v === 'custom'){
+      const y = Number(dYear.value), m = Number(dMonth.value), d = Number(dDay.value);
+      return iso(fromJalali(y, m, d));
+    }
+    return null;
+  }
+
+  $('addForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const title = titleInput.value.trim();
+    if(!title) return;
+    addTask(title, resolveDue(), selectedCat);
+    titleInput.value = '';
+    dueSel.value = '';
+    customDate.hidden = true;
+    selectedCat = '';
+    renderCatChips();
+    titleInput.focus();
+  });
+
+  /* ===================== boot ===================== */
+  fillDateSelects();
+  renderCatChips();
+  renderAll();
+})();
+</script>
+</body>
+</html>
